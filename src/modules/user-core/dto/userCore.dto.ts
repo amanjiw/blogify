@@ -11,9 +11,4 @@ export class CreateUserDto {
   @MaxLength(255)
   @ApiProperty({ default: "" })
   email: string;
-
-  @IsString()
-  @ApiProperty({ default: "" })
-  @Length(5, 5)
-  otp: string;
 }

@@ -3,4 +3,5 @@ export enum EntityName {
   PROFILE = "profile",
   AUTH = "",
   OPT = "otp",
+  ARTICLE = "article",
 }

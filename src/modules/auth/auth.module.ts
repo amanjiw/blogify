@@ -6,11 +6,11 @@ import { OtpEntity } from "../otp/entities/otp.entity.js";
 import { JwtService } from "@nestjs/jwt";
 import { TokenService } from "./token.service.js";
 import { OtpModule } from "../otp/otp.module.js";
-import { UserModule } from "../user/user.module.js";
 import { UserEntity } from "../user/entities/user.entity.js";
+import { UserCoreModule } from "../user-core/user-core.module.js";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([OtpEntity, UserEntity]), OtpModule],
+  imports: [TypeOrmModule.forFeature([OtpEntity]), OtpModule, UserCoreModule],
   controllers: [AuthController],
   providers: [AuthService, JwtService, TokenService],
   exports: [AuthService, JwtService, TokenService, TypeOrmModule],

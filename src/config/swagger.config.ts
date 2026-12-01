@@ -30,7 +30,9 @@ export const swaggerConfigInit = (app: INestApplication) => {
     .build();
 
   const swaggerDocument = SwaggerModule.createDocument(app, document);
-  SwaggerModule.setup("/swagger", app, swaggerDocument);
+  SwaggerModule.setup("/swagger", app, swaggerDocument, {
+    jsonDocumentUrl: "swagger/json",
+  });
 };
 
 const SwaggerAuthConfig = (): SecuritySchemeObject => {

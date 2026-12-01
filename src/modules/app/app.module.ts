@@ -5,6 +5,8 @@ import { UserModule } from "../user/user.module.js";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { TypeOrmConfig } from "../../config/typeorm.config.js";
 import { AuthModule } from "../auth/auth.module.js";
+import { UserCoreModule } from "../user-core/user-core.module.js";
+import { ArticlesModule } from "../articles/articles.module.js";
 
 @Module({
   imports: [
@@ -15,8 +17,10 @@ import { AuthModule } from "../auth/auth.module.js";
     TypeOrmModule.forRoot(TypeOrmConfig()),
 
     ///
-    UserModule,
     AuthModule,
+    UserCoreModule,
+    UserModule,
+    ArticlesModule,
   ],
   controllers: [],
   providers: [],

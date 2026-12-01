@@ -8,29 +8,56 @@ import {
   Delete,
   UseGuards,
 } from "@nestjs/common";
-import { UserService } from "./user.service.js";
-import { CreateUserDto } from "./dto/create-user.dto.js";
-import { UpdateUserDto } from "./dto/update-user.dto.js";
-import { ApiBearerAuth, ApiConsumes, ApiTags } from "@nestjs/swagger";
+
 import { SwaggerConsumesType } from "../../common/enums/swagger-consumes.enum.js";
 import { AuthGuard } from "../../common/guards/auth.guard.js";
 
+import { ApiBearerAuth, ApiConsumes, ApiTags } from "@nestjs/swagger";
+
+import { UserService } from "./user.service.js";
+
+import { UpdateUserDto } from "./dto/update-user.dto.js";
+import { CreateUserDto } from "../user-core/dto/userCore.dto.js";
+import { CompleteProfileDto } from "./dto/profile.dto.js";
+import { Public } from "../../common/decorators/public.decorator.js";
+
 @Controller("user")
 @ApiTags("User")
+@UseGuards(AuthGuard)
+@ApiBearerAuth("Authorization")
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
-  @Post("/signup")
+  @Post("create")
   @ApiConsumes(SwaggerConsumesType.URL_ENCODED, SwaggerConsumesType.JSON)
   create(@Body() createUserDto: CreateUserDto) {
     return this.userService.create(createUserDto);
   }
 
-  @Get()
-  @UseGuards(AuthGuard)
+  @Get("list")
   @ApiBearerAuth("Authorization")
   findAll() {
     return this.userService.findAll();
+  }
+
+  @Get("me")
+  async me() {
+    return await this.userService.me();
+  }
+
+  // COMPLETE-PROFILE
+  @Post("profile/complete")
+  @ApiConsumes(SwaggerConsumesType.URL_ENCODED, SwaggerConsumesType.JSON)
+  @ApiBearerAuth("Authorization")
+  async completeProfile(@Body() completeProfileDto: CompleteProfileDto) {
+    return this.userService.completeProfile(completeProfileDto);
+  }
+
+  // USER PROFILE
+  @Get("/profile/:id")
+  // @ApiConsumes()
+  async userProfile(@Param("id") userId: number) {
+    return this.userService.userProfile(userId);
   }
 
   @Get(":id")

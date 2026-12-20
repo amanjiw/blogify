@@ -7,6 +7,7 @@ import { TypeOrmConfig } from "../../config/typeorm.config.js";
 import { AuthModule } from "../auth/auth.module.js";
 import { UserCoreModule } from "../user-core/user-core.module.js";
 import { ArticlesModule } from "../articles/articles.module.js";
+import { FollowEntity } from "../follow/entities/follow.entity.js";
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { ArticlesModule } from "../articles/articles.module.js";
     UserCoreModule,
     UserModule,
     ArticlesModule,
+    FollowEntity,
   ],
   controllers: [],
   providers: [],

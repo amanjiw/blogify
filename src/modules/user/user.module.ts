@@ -7,10 +7,11 @@ import { OtpModule } from "../otp/otp.module.js";
 import { AuthModule } from "../auth/auth.module.js";
 import { ProfileEntity } from "./entities/profile.entity.js";
 import { UserCoreModule } from "../user-core/user-core.module.js";
+import { FollowEntity } from "../follow/entities/follow.entity.js";
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([UserEntity, ProfileEntity]),
+    TypeOrmModule.forFeature([UserEntity, ProfileEntity, FollowEntity]),
     OtpModule,
     AuthModule,
     UserCoreModule,

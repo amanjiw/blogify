@@ -12,6 +12,7 @@ import { UserEntity } from "./entities/user.entity.js";
 import { ProfileEntity } from "./entities/profile.entity.js";
 
 import { UserCoreService } from "../user-core/user-core.service.js";
+import { FollowEntity } from "../follow/entities/follow.entity.js";
 
 @Injectable({ scope: Scope.REQUEST })
 export class UserService {
@@ -23,6 +24,9 @@ export class UserService {
 
     @InjectRepository(ProfileEntity)
     private profileRepository: Repository<ProfileEntity>,
+
+    @InjectRepository(FollowEntity)
+    private followRepository: Repository<FollowEntity>,
 
     @Inject(REQUEST)
     private request: Request,
@@ -59,7 +63,11 @@ export class UserService {
 
     const data = await this.userRepository.find({
       where: { id: user.id, email: user.email },
-      relations: { profile: true },
+      relations: {
+        profile: true,
+        follower: { follower: true },
+        following: { following: true },
+      },
     });
 
     return {
@@ -135,6 +143,40 @@ export class UserService {
     return {
       message: "OK",
       data: userProfile,
+    };
+  };
+
+  followUser = async (userId: any) => {
+    const authorizedUser = this.request.user;
+
+    const user = await this.userCoreService.checkUserExistsById(userId);
+
+    if (authorizedUser?.id === user.id)
+      throw new BadRequestException("user can not follow itself");
+
+    const isFollowing = await this.followRepository.findOne({
+      where: { followerId: authorizedUser?.id, followingId: userId },
+    });
+
+    if (isFollowing) {
+      this.followRepository.remove(isFollowing);
+
+      return {
+        message: "user unFollowed",
+      };
+    }
+
+    let newFollowing = this.followRepository.create({
+      followerId: authorizedUser?.id,
+      followingId: user.id,
+    });
+
+    newFollowing = await this.followRepository.save(newFollowing);
+
+    return {
+      data: {
+        message: "USER FOLLOWED SUCCESSFULY",
+      },
     };
   };
 }

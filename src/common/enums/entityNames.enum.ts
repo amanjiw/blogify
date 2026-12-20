@@ -4,4 +4,6 @@ export enum EntityName {
   AUTH = "",
   OPT = "otp",
   ARTICLE = "article",
+  ARTICLE_LIKE = "article_like",
+  FOLLOW = "follow",
 }

@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   UseGuards,
+  ParseIntPipe,
 } from "@nestjs/common";
 
 import { SwaggerConsumesType } from "../../common/enums/swagger-consumes.enum.js";
@@ -58,6 +59,12 @@ export class UserController {
   // @ApiConsumes()
   async userProfile(@Param("id") userId: number) {
     return this.userService.userProfile(userId);
+  }
+
+  // TOGGLE FOLLOW  
+  @Post("/follow/:id")
+  async followUser(@Param("id") userId: number) {
+    return this.userService.followUser(userId);
   }
 
   @Get(":id")

@@ -14,6 +14,7 @@ import { UpdateArticleDto } from "./dto/update-article.dto.js";
 import { ApiBearerAuth, ApiConsumes, ApiTags } from "@nestjs/swagger";
 import { AuthGuard } from "../../common/guards/auth.guard.js";
 import { SwaggerConsumesType } from "../../common/enums/swagger-consumes.enum.js";
+import { Public } from "../../common/decorators/public.decorator.js";
 
 @Controller("articles")
 @ApiTags("Articles")
@@ -29,11 +30,18 @@ export class ArticlesController {
   }
 
   @Get()
+  @Public()
   findAll() {
     return this.articlesService.findAll();
   }
 
+  @Get(":id/like")
+  toggleLikeArticle(@Param("id") articleId: string) {
+    return this.articlesService.toggleLikeArticle(+articleId);
+  }
+
   @Get(":id")
+  @Public()
   findOne(@Param("id") id: string) {
     return this.articlesService.findOne(+id);
   }

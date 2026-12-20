@@ -1,17 +1,29 @@
-import { BadRequestException, Inject, Injectable, Scope } from "@nestjs/common";
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  Scope,
+} from "@nestjs/common";
 import { CreateArticleDto } from "./dto/create-article.dto.js";
 import { UpdateArticleDto } from "./dto/update-article.dto.js";
 import { InjectRepository } from "@nestjs/typeorm";
 import { ArticleEntity } from "./entities/article.entity.js";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { REQUEST } from "@nestjs/core";
 import type { Request } from "express";
+import { ArticleLikeEntity } from "./entities/aarticleLike.entity.js";
+import { EntityName } from "../../common/enums/entityNames.enum.js";
+import { UserEntity } from "../user/entities/user.entity.js";
 
 @Injectable({ scope: Scope.REQUEST })
 export class ArticlesService {
   constructor(
     @InjectRepository(ArticleEntity)
     private articleRepository: Repository<ArticleEntity>,
+
+    @InjectRepository(ArticleLikeEntity)
+    private articleLikeRepository: Repository<ArticleLikeEntity>,
 
     @Inject(REQUEST)
     private request: Request,
@@ -33,28 +45,117 @@ export class ArticlesService {
   }
 
   async findAll() {
-    const articles = await this.articleRepository.find({
-      relations: { user: true },
-      select: { user: { username: true } },
-    });
+    const user = this.request.user;
+    const articles = await this.articleRepository
+      .createQueryBuilder(EntityName.ARTICLE)
+      .leftJoin("article.user", "user")
+      .addSelect(["user.username"])
+      .addSelect((subQuery) => {
+        return subQuery
+          .from(ArticleLikeEntity, "like")
+          .select("COUNT(like.id)")
+          .where("like.articleId = article.id");
+      }, "likeCount")
+
+      .addSelect(
+        `EXISTS(
+        
+        SELECT 1 FROM article_like user_like
+        WHERE user_like."articleId" = article.id
+        AND user_like."userId" = :userId
+        )`,
+        "isLiked",
+      )
+      .addSelect(
+        `--sql
+       EXISTS(
+
+        SELECT 1 FROM article_like user_like
+        WHERE user_like."articleId" = article.id
+        AND user_like."userId" = :userId
+       )
+        `,
+        "isLiked",
+      )
+      .setParameter("userId", user?.id ?? null)
+      .getRawAndEntities();
+
+    // Conver raw data to Map
+    const articleMap = new Map(
+      articles.raw.map((item) => {
+        return [
+          Number(item.article_id),
+          { likeCount: Number(item.likeCount), isLiked: item.isLiked },
+        ];
+      }),
+    );
 
     return {
       message: "OK",
-      data: articles,
+      data: articles.entities.map((article, index) => ({
+        ...article,
+        ...articleMap.get(article.id),
+      })),
     };
   }
+
+  ///////////
+  ///////////
 
   async findOne(id: number) {
-    const article = await this.articleRepository.findOneBy({ id });
+    const user = this.request.user;
 
-    if (!article)
-      throw new BadRequestException("article with this ID does not exists.");
+    const article = await this.articleRepository
+      .createQueryBuilder(EntityName.ARTICLE)
+      .where("article.id = :articleId", { articleId: id })
+      .leftJoin("article.user", "user")
+      .addSelect(["user.username"])
+      .addSelect((subQuery) => {
+        return subQuery
+          .from(ArticleLikeEntity, "like")
+          .select("COUNT(like.id)")
+          .where("like.articleId = article.id");
+      }, "likeCount")
+      .addSelect(
+        `--sql
+        
+        EXISTS(
+            SELECT 1 FROM article_like likes
+            WHERE likes."userId" = :userId
+            AND likes."articleId" = article.id
+        )
+        
+        
+        `,
+        "isLiked",
+      )
+      .setParameter("userId", user?.id ?? null)
+      .getRawAndEntities();
+
+    if (!article.entities)
+      throw new NotFoundException("article with this ID does not exists.");
+
+    const articleMap = new Map(
+      article.raw.map((item) => {
+        return [
+          Number(item.article_id),
+          { likedCount: +item.likeCount, isLiked: item.isLiked },
+        ];
+      }),
+    );
 
     return {
       message: "OK",
-      data: article,
+      data: article.entities.map((item) => {
+        return {
+          ...item,
+          ...articleMap.get(item.id),
+        };
+      })[0],
     };
   }
+
+  
 
   async update(id: number, updateArticleDto: UpdateArticleDto) {
     const { content, title } = updateArticleDto;
@@ -80,7 +181,50 @@ export class ArticlesService {
     return updatedArticle;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} article`;
+  async remove(id: number) {
+    const user = this.request.user;
+    const article = await this.findOne(id);
+
+    if (article.data.authorId !== user?.id)
+      throw new BadRequestException("Article not found!");
+
+    await this.articleRepository.delete({ id });
+
+    return {
+      message: "OK",
+    };
   }
+
+  toggleLikeArticle = async (articleId: number) => {
+    const user = this.request.user;
+    const article = await this.findOne(articleId);
+
+    if (!article.data) throw new BadRequestException("Article not found.");
+
+    const likedArticle = await this.articleLikeRepository.findOne({
+      where: { articleId, userId: user?.id },
+    });
+
+    if (likedArticle) {
+      await this.articleLikeRepository.delete({ id: likedArticle.id });
+      return {
+        message: "liked",
+        data: {
+          message: "article unliked successfuly",
+        },
+      };
+    }
+
+    await this.articleLikeRepository.insert({
+      articleId: article.data.id,
+      userId: user?.id,
+    });
+
+    return {
+      message: "OK",
+      data: {
+        message: "article liked successfuly",
+      },
+    };
+  };
 }

@@ -26,20 +26,26 @@ export class AuthGuard implements CanActivate {
       context.getClass(),
     ]);
 
-    if (isPublic) return true;
+    const token = this.extractToken(request, isPublic);
 
-    const token = this.extractToken(request);
+    if (!token) {
+      request.user = undefined;
+      return true;
+    }
 
     request.user = await this.authService.validateAccesTokenAndGetUser(token);
 
     return true;
   }
 
-  protected extractToken = (request: Request) => {
+  protected extractToken = (request: Request, isPublic: boolean) => {
     const authorization = request.headers.authorization;
 
-    if (!authorization || authorization.trim() === "")
+    if (!authorization || authorization.trim() === "") {
+      if (isPublic) return null;
+
       throw new UnauthorizedException("login to you account");
+    }
 
     const [type, token] = authorization.split(" ");
 

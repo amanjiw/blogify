@@ -16,6 +16,8 @@ import * as bcrypt from "bcrypt";
 import { Exclude } from "class-transformer";
 import { OtpEntity } from "../../otp/entities/otp.entity.js";
 import { ArticleEntity } from "../../articles/entities/article.entity.js";
+import { ArticleLikeEntity } from "../../articles/entities/aarticleLike.entity.js";
+import { FollowEntity } from "../../follow/entities/follow.entity.js";
 
 @Entity(EntityName.USER)
 export class UserEntity extends BaseEntity {
@@ -45,4 +47,15 @@ export class UserEntity extends BaseEntity {
 
   @OneToMany(() => ArticleEntity, (articles) => articles.user)
   articles: Relation<ArticleEntity[]>;
+
+  @OneToMany(() => ArticleLikeEntity, (articleLikes) => articleLikes.user)
+  articleLikes: Relation<ArticleLikeEntity[]>;
+
+
+
+  @OneToMany(()=>FollowEntity , follow => follow.following)
+  follower:Relation<FollowEntity[]>
+  
+  @OneToMany(()=>FollowEntity , follow => follow.follower)
+  following:Relation<FollowEntity[]>
 }

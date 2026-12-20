@@ -18,6 +18,8 @@ async function bootstrap() {
     }),
   );
 
+  app.enableCors({ origin: true });
+
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
 
   await app.listen(process.env.PORT ?? 9000, () => {

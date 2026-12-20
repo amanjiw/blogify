@@ -7,9 +7,13 @@ import { ArticlesController } from "./articles.controller.js";
 import { AuthModule } from "../auth/auth.module.js";
 
 import { ArticleEntity } from "./entities/article.entity.js";
+import { ArticleLikeEntity } from "./entities/aarticleLike.entity.js";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ArticleEntity]), AuthModule],
+  imports: [
+    TypeOrmModule.forFeature([ArticleEntity, ArticleLikeEntity]),
+    AuthModule,
+  ],
   controllers: [ArticlesController],
   providers: [ArticlesService],
 })

@@ -18,7 +18,11 @@ async function bootstrap() {
     }),
   );
 
-  app.enableCors({ origin: true });
+  app.enableCors({
+    origin: "http://localhost:3000",
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  });
 
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
 

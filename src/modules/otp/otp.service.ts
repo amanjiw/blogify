@@ -49,12 +49,11 @@ export class OtpService {
     const now = new Date();
 
     if (!otp) throw new UnauthorizedException("OTP not found");
-    
+
     if (otp.code !== code) throw new UnauthorizedException("Code is invalid");
 
     if (otp && otp.expiresIn < now)
       throw new UnauthorizedException("Otp has expired.");
-
 
     return true;
   };

@@ -8,6 +8,7 @@ import { AuthModule } from "../auth/auth.module.js";
 import { ProfileEntity } from "./entities/profile.entity.js";
 import { UserCoreModule } from "../user-core/user-core.module.js";
 import { FollowEntity } from "../follow/entities/follow.entity.js";
+import { FollowModule } from "../follow/follow.module.js";
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { FollowEntity } from "../follow/entities/follow.entity.js";
     OtpModule,
     AuthModule,
     UserCoreModule,
+    FollowModule,
   ],
   controllers: [UserController],
   providers: [UserService],

@@ -10,7 +10,6 @@ import {
   type Relation,
 } from "typeorm";
 import { EntityName } from "../../../common/enums/entityNames.enum.js";
-import { BaseEntity } from "../../../common/abstracts/base.entity.js";
 import { ProfileEntity } from "./profile.entity.js";
 import * as bcrypt from "bcrypt";
 import { Exclude } from "class-transformer";
@@ -18,6 +17,7 @@ import { OtpEntity } from "../../otp/entities/otp.entity.js";
 import { ArticleEntity } from "../../articles/entities/article.entity.js";
 import { ArticleLikeEntity } from "../../articles/entities/aarticleLike.entity.js";
 import { FollowEntity } from "../../follow/entities/follow.entity.js";
+import { BaseEntity } from "../../../common/abstracts/base.entity.js";
 
 @Entity(EntityName.USER)
 export class UserEntity extends BaseEntity {

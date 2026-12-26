@@ -61,7 +61,7 @@ export class UserController {
     return this.userService.userProfile(userId);
   }
 
-  // TOGGLE FOLLOW  
+  // TOGGLE FOLLOW
   @Post("/follow/:id")
   async followUser(@Param("id") userId: number) {
     return this.userService.followUser(userId);

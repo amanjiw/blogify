@@ -8,6 +8,7 @@ import { AuthModule } from "../auth/auth.module.js";
 import { UserCoreModule } from "../user-core/user-core.module.js";
 import { ArticlesModule } from "../articles/articles.module.js";
 import { FollowEntity } from "../follow/entities/follow.entity.js";
+import { FollowModule } from "../follow/follow.module.js";
 
 @Module({
   imports: [
@@ -22,7 +23,7 @@ import { FollowEntity } from "../follow/entities/follow.entity.js";
     UserCoreModule,
     UserModule,
     ArticlesModule,
-    FollowEntity,
+    FollowModule,
   ],
   controllers: [],
   providers: [],

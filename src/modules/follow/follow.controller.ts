@@ -1,34 +1,42 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { FollowService } from './follow.service.js';
-import { CreateFollowDto } from './dto/create-follow.dto.js';
-import { UpdateFollowDto } from './dto/update-follow.dto.js';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+} from "@nestjs/common";
+import { FollowService } from "./follow.service.js";
+import { AuthGuard } from "../../common/guards/auth.guard.js";
+import { ApiBearerAuth } from "@nestjs/swagger";
+import { Public } from "../../common/decorators/public.decorator.js";
 
-@Controller('follow')
+@Controller("follow")
+@UseGuards(AuthGuard)
+@ApiBearerAuth("Authorization")
 export class FollowController {
   constructor(private readonly followService: FollowService) {}
 
-  @Post()
-  create(@Body() createFollowDto: CreateFollowDto) {
-    return this.followService.create(createFollowDto);
+  @Get("/followers")
+  async followerList() {
+    return this.followService.followerList();
   }
 
-  @Get()
-  findAll() {
-    return this.followService.findAll();
+  @Get("/following")
+  async followingList() {
+    return this.followService.followingList();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.followService.findOne(+id);
+  @Get("/:id/followers")
+  @Public()
+  async getFollowerListByUserId(@Param("id") userId: number) {
+    return this.followService.getFollowerListByUserId(userId);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateFollowDto: UpdateFollowDto) {
-    return this.followService.update(+id, updateFollowDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.followService.remove(+id);
+  @Get("/:id/followings")
+  async getFollowingListByUserId(@Param("id") userId: number) {
+    return this.followService.getFollowingListByUserId(userId);
   }
 }

@@ -1,26 +1,131 @@
-import { Injectable } from '@nestjs/common';
-import { CreateFollowDto } from './dto/create-follow.dto.js';
-import { UpdateFollowDto } from './dto/update-follow.dto.js';
+import { BadRequestException, Inject, Injectable, Scope } from "@nestjs/common";
+import { REQUEST } from "@nestjs/core";
+import { InjectRepository } from "@nestjs/typeorm";
+import type { Request } from "express";
+import { FollowEntity } from "./entities/follow.entity.js";
+import { In, Repository } from "typeorm";
+import { UserCoreService } from "../user-core/user-core.service.js";
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class FollowService {
-  create(createFollowDto: CreateFollowDto) {
-    return 'This action adds a new follow';
-  }
+  constructor(
+    @InjectRepository(FollowEntity)
+    private readonly followRepository: Repository<FollowEntity>,
 
-  findAll() {
-    return `This action returns all follow`;
-  }
+    private readonly userCoreService: UserCoreService,
 
-  findOne(id: number) {
-    return `This action returns a #${id} follow`;
-  }
+    @Inject(REQUEST)
+    private request: Request,
+  ) {}
 
-  update(id: number, updateFollowDto: UpdateFollowDto) {
-    return `This action updates a #${id} follow`;
-  }
+  // GET AUTHORIZED USER FOLLOWERS
+  followerList = async () => {
+    const user = this.request.user;
+    if (!user) throw new BadRequestException("user not found");
 
-  remove(id: number) {
-    return `This action removes a #${id} follow`;
-  }
+    const { count, list } = await this.getFollowerListById(user?.id);
+
+    return {
+      message: "OK",
+      data: {
+        followerList: list,
+        count,
+      },
+    };
+  };
+
+  // GET AUTHORIZED USER FOLLOWINGS
+  followingList = async () => {
+    const user = this.request.user;
+
+    if (!user) throw new BadRequestException("user not found");
+
+    const { count, list } = await this.getFollowingListById(user.id);
+
+    return {
+      message: "OK",
+      data: {
+        followingList: list,
+        count,
+      },
+    };
+  };
+
+  // GET FOLLOWERs BY USER ID
+  getFollowerListByUserId = async (id: number) => {
+    const user = await this.userCoreService.checkUserExistsById(id);
+
+    const { list, count } = await this.getFollowerListById(id);
+
+    return { data: { list, count } };
+  };
+
+  // GET FOLLOWINGs BY USER ID
+  getFollowingListByUserId = async (id: number) => {
+    const user = await this.userCoreService.checkUserExistsById(id);
+    const { count, list } = await this.getFollowingListById(id);
+
+    return {
+      message: "OK",
+      data: {
+        count,
+        list,
+      },
+    };
+  };
+
+  // GET FOLLOWER LIST BY ID
+  getFollowerListById = async (id: number) => {
+    const [list, count] = await this.followRepository.findAndCount({
+      where: { followingId: id },
+      relations: { follower: true },
+      select: { id: true, follower: { username: true } },
+    });
+
+    return {
+      list,
+      count,
+    };
+  };
+
+  // GET FOLLOWING LIST BY ID
+  getFollowingListById = async (id: number) => {
+    const [list, count] = await this.followRepository.findAndCount({
+      where: { followerId: id },
+      relations: { following: true },
+      select: { id: true, following: { username: true } },
+    });
+
+    return {
+      list,
+      count,
+    };
+  };
+
+  getFollowCounts = async (userId: number) => {
+    const [followerCounts, followingCounts] = await Promise.all([
+      this.followRepository.count({ where: { followingId: userId } }),
+      this.followRepository.count({ where: { followerId: userId } }),
+    ]);
+
+    return {
+      followerCounts,
+      followingCounts,
+    };
+  };
+
+  IsFollowing = async (followerId: number, followingId: number) => {
+    return this.followRepository.existsBy({ followerId, followingId });
+  };
+
+  getFallowingStatus = async (followerId: number, userIds: number[]) => {
+    const follows = await this.followRepository.find({
+      where: { followerId, followingId: In(userIds) },
+      select: { followingId: true },
+    });
+
+    const followingIds = new Set(follows.map((follow) => follow.followingId));
+
+    return followingIds;
+  };
 }

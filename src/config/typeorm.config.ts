@@ -3,8 +3,6 @@ import { TypeOrmModuleOptions } from "@nestjs/typeorm";
 export const TypeOrmConfig = (): TypeOrmModuleOptions => {
   const { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } = process.env;
 
-  console.log(DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME);
-
   return {
     type: "postgres",
     host: DB_HOST,
@@ -15,7 +13,7 @@ export const TypeOrmConfig = (): TypeOrmModuleOptions => {
     autoLoadEntities: false,
     entities: [
       "dist/**/**/**/*.entity{.ts,.js}",
-      "dist/**/**/*.entity{.ts,.js}"
+      "dist/**/**/*.entity{.ts,.js}",
     ],
     synchronize: true,
   };

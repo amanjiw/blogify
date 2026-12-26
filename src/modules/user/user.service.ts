@@ -13,6 +13,7 @@ import { ProfileEntity } from "./entities/profile.entity.js";
 
 import { UserCoreService } from "../user-core/user-core.service.js";
 import { FollowEntity } from "../follow/entities/follow.entity.js";
+import { FollowService } from "../follow/follow.service.js";
 
 @Injectable({ scope: Scope.REQUEST })
 export class UserService {
@@ -21,6 +22,8 @@ export class UserService {
     private userRepository: Repository<UserEntity>,
 
     private userCoreService: UserCoreService,
+
+    private readonly followService: FollowService,
 
     @InjectRepository(ProfileEntity)
     private profileRepository: Repository<ProfileEntity>,
@@ -37,22 +40,40 @@ export class UserService {
   }
 
   async findAll() {
+    const authorizedUser = this.request.user!;
     const userList = await this.userCoreService.findAll();
 
+    const followingIds = await this.followService.getFallowingStatus(
+      authorizedUser.id,
+      userList.map((user) => user.id),
+    );
+
     return {
-      data: userList,
+      data: userList.map((user) => ({
+        ...user,
+        isFollowing: followingIds.has(user.id),
+      })),
     };
   }
 
   async findOne(id: number) {
+    const authorizedUser = this.request.user!;
+
     const user = await this.userCoreService.checkUserExistsById(id);
 
     if (!user)
       throw new BadRequestException("User with this ID is not exists.");
 
+    const [isFollowing] = await Promise.all([
+      this.followService.IsFollowing(authorizedUser.id, id),
+    ]);
+
     return {
       message: "OK",
-      data: user,
+      data: {
+        ...user,
+        isFollowing,
+      },
     };
   }
 
@@ -61,18 +82,22 @@ export class UserService {
 
     if (!user) throw new BadRequestException("User not found");
 
-    const data = await this.userRepository.find({
-      where: { id: user.id, email: user.email },
-      relations: {
-        profile: true,
-        follower: { follower: true },
-        following: { following: true },
-      },
-    });
+    const [data, followCounts] = await Promise.all([
+      this.userRepository.findOne({
+        where: { id: user.id, email: user.email },
+        relations: {
+          profile: true,
+        },
+      }),
+      this.followService.getFollowCounts(user.id),
+    ]);
 
     return {
       message: "OK",
-      data,
+      data: {
+        ...data,
+        ...followCounts,
+      },
     };
   }
 

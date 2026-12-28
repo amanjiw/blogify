@@ -73,9 +73,16 @@ export class UserCoreService {
       throw new BadRequestException("Access denied");
   };
 
-  async findAll() {
-    const userList = await this.userRepository.find();
-    return userList;
+  async findAll(skip: number = 0, take: number = 10) {
+    const [userList, totalItems] = await this.userRepository.findAndCount({
+      skip,
+      take,
+    });
+
+    return {
+      userList,
+      totalItems,
+    };
   }
 
   update = async (id: number, data: UpdateUserDto) => {

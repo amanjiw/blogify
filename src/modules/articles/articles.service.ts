@@ -15,6 +15,8 @@ import type { Request } from "express";
 import { ArticleLikeEntity } from "./entities/aarticleLike.entity.js";
 import { EntityName } from "../../common/enums/entityNames.enum.js";
 import { UserEntity } from "../user/entities/user.entity.js";
+import { PaginationQueryDto } from "../../common/pagination/dto/pagination-query.dto.js";
+import { calculatePagination } from "../../common/pagination/pagination.util.js";
 
 @Injectable({ scope: Scope.REQUEST })
 export class ArticlesService {
@@ -44,8 +46,11 @@ export class ArticlesService {
     return { message: "OK", data: article };
   }
 
-  async findAll() {
+  async findAll(paginationQuery: PaginationQueryDto) {
     const user = this.request.user;
+    const { limit, page } = paginationQuery;
+    const { skip, take } = calculatePagination(page, limit);
+
     const articles = await this.articleRepository
       .createQueryBuilder(EntityName.ARTICLE)
       .leftJoin("article.user", "user")
@@ -96,6 +101,8 @@ export class ArticlesService {
         ...article,
         ...articleMap.get(article.id),
       })),
+
+      query: paginationQuery,
     };
   }
 
@@ -154,8 +161,6 @@ export class ArticlesService {
       })[0],
     };
   }
-
-  
 
   async update(id: number, updateArticleDto: UpdateArticleDto) {
     const { content, title } = updateArticleDto;

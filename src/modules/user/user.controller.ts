@@ -8,6 +8,7 @@ import {
   Delete,
   UseGuards,
   ParseIntPipe,
+  Query,
 } from "@nestjs/common";
 
 import { SwaggerConsumesType } from "../../common/enums/swagger-consumes.enum.js";
@@ -21,6 +22,7 @@ import { UpdateUserDto } from "./dto/update-user.dto.js";
 import { CreateUserDto } from "../user-core/dto/userCore.dto.js";
 import { CompleteProfileDto } from "./dto/profile.dto.js";
 import { Public } from "../../common/decorators/public.decorator.js";
+import { PaginationQueryDto } from "../../common/pagination/dto/pagination-query.dto.js";
 
 @Controller("user")
 @ApiTags("User")
@@ -37,8 +39,8 @@ export class UserController {
 
   @Get("list")
   @ApiBearerAuth("Authorization")
-  findAll() {
-    return this.userService.findAll();
+  findAll(@Query() paginationquery: PaginationQueryDto) {
+    return this.userService.findAll(paginationquery);
   }
 
   @Get("me")

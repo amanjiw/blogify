@@ -14,6 +14,12 @@ import { ProfileEntity } from "./entities/profile.entity.js";
 import { UserCoreService } from "../user-core/user-core.service.js";
 import { FollowEntity } from "../follow/entities/follow.entity.js";
 import { FollowService } from "../follow/follow.service.js";
+import {
+  buildPaginationMeta,
+  calculatePagination,
+  paginate,
+} from "../../common/pagination/pagination.util.js";
+import { PaginationQueryDto } from "../../common/pagination/dto/pagination-query.dto.js";
 
 @Injectable({ scope: Scope.REQUEST })
 export class UserService {
@@ -39,20 +45,31 @@ export class UserService {
     return this.userCoreService.create(createUserDto);
   }
 
-  async findAll() {
+  async findAll(paginationQuery: PaginationQueryDto) {
+    const { limit, page } = paginationQuery;
     const authorizedUser = this.request.user!;
-    const userList = await this.userCoreService.findAll();
+    const { take, skip } = calculatePagination(page, limit);
+
+    const userList = await this.userCoreService.findAll(skip, take);
 
     const followingIds = await this.followService.getFallowingStatus(
       authorizedUser.id,
-      userList.map((user) => user.id),
+      userList.userList.map((user) => user.id),
     );
 
-    return {
-      data: userList.map((user) => ({
+    const { items, meta } = paginate(
+      page,
+      limit,
+      userList.userList.map((user) => ({
         ...user,
         isFollowing: followingIds.has(user.id),
       })),
+      userList.totalItems,
+    );
+
+    return {
+      data: items,
+      meta,
     };
   }
 

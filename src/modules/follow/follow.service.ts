@@ -25,10 +25,18 @@ export class FollowService {
 
     const { count, list } = await this.getFollowerListById(user?.id);
 
+    const followingIds = await this.getFallowingStatus(
+      user.id,
+      list.map((item) => item.followerId),
+    );
     return {
       message: "OK",
       data: {
-        followerList: list,
+        followerList: list.map((item) => ({
+          id: item.follower.id,
+          username: item.follower.username,
+          isFollowing: followingIds.has(item.followerId),
+        })),
         count,
       },
     };
@@ -79,7 +87,11 @@ export class FollowService {
     const [list, count] = await this.followRepository.findAndCount({
       where: { followingId: id },
       relations: { follower: true },
-      select: { id: true, follower: { username: true } },
+      select: {
+        id: true,
+        followerId: true,
+        follower: { username: true, id: true },
+      },
     });
 
     return {
